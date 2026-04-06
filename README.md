@@ -120,3 +120,59 @@ SELECT
 FROM ranked_films
 WHERE rank <= 5
 ORDER BY rental_count DESC;
+
+Which actors/actresses didn't act for a longer period of time than the others?
+#1 через DENSE_RANK()
+WITH actor_last_film AS (
+    SELECT
+        a.actor_id,
+        a.first_name,
+        a.last_name,
+        MAX(f.release_year) AS last_release_year
+    FROM actor a
+             JOIN film_actor fa ON a.actor_id = fa.actor_id
+             JOIN film f ON fa.film_id = f.film_id
+    GROUP BY a.actor_id, a.first_name, a.last_name
+),
+     ranked_actors AS (
+         SELECT
+             actor_id,
+             first_name,
+             last_name,
+             last_release_year,
+             DENSE_RANK() OVER (ORDER BY last_release_year ASC) AS rn
+         FROM actor_last_film
+     )
+SELECT
+    actor_id,
+    first_name,
+    last_name,
+    last_release_year
+FROM ranked_actors
+WHERE rn = 1
+ORDER BY actor_id;
+
+#2 через MIN() от максимального года
+WITH actor_last_film AS (
+    SELECT
+        a.actor_id,
+        a.first_name,
+        a.last_name,
+        MAX(f.release_year) AS last_release_year
+    FROM actor a
+             JOIN film_actor fa ON a.actor_id = fa.actor_id
+             JOIN film f ON fa.film_id = f.film_id
+    GROUP BY a.actor_id, a.first_name, a.last_name
+)
+SELECT
+    actor_id,
+    first_name,
+    last_name,
+    last_release_year
+FROM actor_last_film
+WHERE last_release_year = (
+    SELECT MIN(last_release_year)
+    FROM actor_last_film
+)
+ORDER BY actor_id;
+
