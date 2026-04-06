@@ -79,3 +79,44 @@ SELECT
 FROM ranked_staff
 WHERE revenue_rank = 1
 ORDER BY store_id, staff_id;
+
+Which five movies were rented more than the others, and what is the expected age of the audience for these movies?
+#1 через COUNT + ORDER BY
+SELECT
+    f.title,
+    f.rating,
+    COUNT(r.rental_id) AS rental_count
+FROM rental r
+         JOIN inventory i ON r.inventory_id = i.inventory_id
+         JOIN film f ON i.film_id = f.film_id
+GROUP BY f.film_id, f.title, f.rating
+ORDER BY rental_count DESC
+LIMIT 5;
+
+#2 через DENSE_RANK
+WITH film_rentals AS (
+    SELECT
+        f.film_id,
+        f.title,
+        f.rating,
+        COUNT(r.rental_id) AS rental_count
+    FROM rental r
+             JOIN inventory i ON r.inventory_id = i.inventory_id
+             JOIN film f ON i.film_id = f.film_id
+    GROUP BY f.film_id, f.title, f.rating
+),
+     ranked_films AS (
+         SELECT
+             title,
+             rating,
+             rental_count,
+             (ROW_NUMBER)DENSE_RANK() OVER (ORDER BY rental_count DESC) AS rank
+         FROM film_rentals
+     )
+SELECT
+    title,
+    rating,
+    rental_count
+FROM ranked_films
+WHERE rank <= 5
+ORDER BY rental_count DESC;
